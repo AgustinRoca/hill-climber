@@ -2,18 +2,29 @@
 
 from communication.server.mountain.abstract.mountain import Mountain
 from typing import List
+import functools
 import math
 import threading
 import time
 
 from communication.util.logger import logger
 
+def _locked(method):
+    """Runs the method holding the station's lock. The server thread (requests) and the timer thread (moving the hikers)
+    both read and change the teams and their directions, and must not do it at the same time."""
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self.lock:
+            return method(self, *args, **kwargs)
+    return wrapper
+
 class BaseStation:
-    
+
     TIMEOUT = 5 # seconds
     CHECK_DELAY = 0.05 # seconds
 
     def __init__(self, mountain: Mountain, base_position, max_speed) -> None:
+        self.lock = threading.RLock()
         self.base_position = base_position
         self.mountain = mountain
         self.state = 'registering_teams'
@@ -22,6 +33,7 @@ class BaseStation:
         self.next_directions = {}
         self.minutes_passed = 0
 
+    @_locked
     def add_team(self, team: str, hikers: List[str]) -> bool:
         """
         Adds a team to the competition.
@@ -34,13 +46,18 @@ class BaseStation:
             bool: True if the team was added successfully.
 
         Raises:
-            RuntimeError: if the competition is not in the 'registering_teams' state.
+            RuntimeError: if the competition is not in the 'registering_teams' state, or if the team name is taken.
         """
         if self.state != 'registering_teams':
             msg = 'The competition is not in the registering_teams state. Current state: ' + self.state
             logger.warning(msg)
             raise RuntimeError(msg)
-       
+        if team in self.teams:
+            # Registering it again would put its hikers back at the base
+            msg = 'The team name ' + team + ' is already taken.'
+            logger.warning(msg)
+            raise RuntimeError(msg)
+
         self.teams[team] = {}
         base_pos = (self.base_position[0], self.base_position[1], self.mountain.get_height(self.base_position[0], self.base_position[1]))
         inclination = self.mountain.get_inclination(self.base_position[0], self.base_position[1])
@@ -55,7 +72,8 @@ class BaseStation:
             }
         logger.info('Team ' + team + ' added to the competition. Hikers: ' + str(hikers) + '.')
         return True
-    
+
+    @_locked
     def finish_team_registration(self) -> bool:
         """
         Finishes the team registration phase.
@@ -84,6 +102,7 @@ class BaseStation:
             bool: True if the competition is registering teams, False otherwise."""
         return self.state == 'registering_teams'
 
+    @_locked
     def register_team_directions(self, team: str, directions: dict) -> bool:
         """
         Registers the directions of a team.
@@ -150,6 +169,7 @@ class BaseStation:
         logger.debug('Team ' + team + ' sent directions: ' + str(directions) + '.')
         return True
 
+    @_locked
     def is_competition_ongoing(self) -> bool:
         """Check if the competition is ongoing.
         
@@ -176,14 +196,15 @@ class BaseStation:
             return False
         return True
 
+    @_locked
     def get_data(self) -> dict:
         """Get the data of the hikers.
 
         Returns:
-            dict: a dictionary containing the data of the hikers.
+            dict: a copy of the data of the hikers, so it doesn't change while it is being sent.
         """
         logger.debug('Sending data: ' + str(self.teams) + '.')
-        return self.teams
+        return {team: {hiker: dict(data) for hiker, data in hikers.items()} for team, hikers in self.teams.items()}
     
     def get_minutes_passed(self) -> int:
         """Get the minutes passed since the competition started.
@@ -203,9 +224,9 @@ class BaseStation:
         Move the hikers if the timeout is reached or all teams have sent their directions.
         """
         while self.is_competition_ongoing():
-            while (time.time() - self.timer < self.TIMEOUT) and (self.teams.keys() != self.next_directions.keys()):
+            while (time.time() - self.timer < self.TIMEOUT) and not self._all_teams_sent():
                 time.sleep(self.CHECK_DELAY)
-            if self.teams.keys() == self.next_directions.keys():
+            if self._all_teams_sent():
                 logger.debug('All teams sent directions.')
             else:
                 logger.info(f'Timeout ({self.TIMEOUT} s) reached.')
@@ -214,7 +235,12 @@ class BaseStation:
         time.sleep(5)
         self.server.shutdown()
         self.server.server_close()
-                                     
+
+    @_locked
+    def _all_teams_sent(self) -> bool:
+        return self.teams.keys() == self.next_directions.keys()
+
+    @_locked
     def _move_hikers(self) -> None:
         """
         Process the received directions and move the hikers.
@@ -277,7 +303,6 @@ class BaseStation:
     def _disqualify_hiker_if_missing(self, team:str, hiker: str) -> None:
         if not self.teams[team][hiker]['cima']:
             if (hiker not in self.next_directions[team]):
-                logger.info(self.next_directions)
                 del self.teams[team][hiker]
                 logger.info('Hiker ' + hiker + ' of team ' + team + ' was disqualified because it did not send directions.')
             elif self._is_out_of_bounds(self.teams[team][hiker]):

@@ -33,7 +33,8 @@ and `spiral`). Start the dashboard after registration closes: it only plots the 
 - The mountain covers a disc of radius 23,000 centred on (0, 0), and every hiker starts at the base, (14,000, 14,000).
   The mountain is rotated at random around the base, so the summit's direction changes every game but its distance
   from the base doesn't.
-- Teams register in the first 30 seconds, with a name and the names of their hikers.
+- Teams register in the first 30 seconds, with a name and the names of their hikers. A name that is already taken is
+  refused.
 - Each turn is one minute of the competition. Every team sends a direction (in radians) and a speed (from 0 to 50) for
   each of its hikers that hasn't reached the summit. The hikers move once every team has sent its directions, or after
   5 seconds.
@@ -42,8 +43,11 @@ and `spiral`). Start the dashboard after registration closes: it only plots the 
   leaves the disc.
 - The competition ends when every hiker left has reached the summit, or after a week (10,080 minutes). The server logs
   how many minutes each hiker took.
-- For each hiker, `get_data` gives `x`, `y`, the height `z`, the slope there (`inclinacion_x` and `inclinacion_y`,
-  which point uphill) and `cima`.
+- For each hiker, `get_data` gives `x`, `y`, the height `z`, the slope there (`inclinacion_x` and `inclinacion_y`: how
+  much `z` changes per metre along x and along y, so together they point uphill) and `cima`.
+
+These settings (the base, the radius, the maximum speed and the distance to the flag) are in
+`communication/util/constants.py`, which the server, the sample client and the dashboard all use.
 
 ## Mountains
 

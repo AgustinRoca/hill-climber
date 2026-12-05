@@ -1,6 +1,8 @@
 import math
 import random
 
+from communication.util.constants import MAX_SPEED, MOUNTAIN_RADIUS
+
 class Hiker:
     def __init__(self, name, function) -> None:
         self.name = name
@@ -14,7 +16,7 @@ class Hiker:
         self.current_direction = 0
         self.random_point = None
         self.prev_z = 0
-        self.speed = 50
+        self.speed = MAX_SPEED
         self.walk_rad = 50
         self.times_down = 0
         self.first_run = True
@@ -34,7 +36,7 @@ class Hiker:
     
     def will_be_out_of_bounds(self, angle):
         x, y = self.new_xy(angle)
-        return x**2 + y**2 > 23000**2
+        return x**2 + y**2 > MOUNTAIN_RADIUS**2
     
     def new_xy(self, angle):
         x = self.x + self.speed * math.cos(angle)
@@ -42,7 +44,7 @@ class Hiker:
         return x, y
     
     def new_random_point(self):
-        circle_r = 23000
+        circle_r = MOUNTAIN_RADIUS
         alpha = 2 * math.pi * random.random()
         r = circle_r * math.sqrt(random.random())
         x = r * math.cos(alpha)
@@ -50,9 +52,7 @@ class Hiker:
         return x, y
     
 def local_max(hiker: Hiker) -> float:
-    if hiker.dx == 0:
-        return 0
-    return math.atan2(hiker.dy, hiker.dx)
+    return math.atan2(hiker.dy, hiker.dx) # atan2 also handles dx == 0 (and gives 0 on flat ground)
 
 def random_walk(hiker: Hiker) -> float:
     return random.uniform(-math.pi, math.pi)

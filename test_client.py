@@ -1,6 +1,7 @@
 import time
 
 from communication.client.client import MountainClient
+from communication.util.constants import MAX_SPEED
 from competition.hiker import *
 from competition.team import Team
 
@@ -20,7 +21,7 @@ def main():
         teams[f'LINAR{i}'] = Team(f'LINAR{i}', hikers)
 
         if not client.add_team(f'LINAR{i}', [hiker for hiker in teams[f'LINAR{i}'].members]):
-            print('Team could not be registered. Registration already over?')
+            print('Team could not be registered. Registration already over, or the team name taken?')
             exit(1)
     # client.finish_registration()
 
@@ -49,7 +50,7 @@ def main():
                 if not summit:
                     next_iteration[hiker.name] = {}
                     next_iteration[hiker.name]['direction'] = hiker.next_direction()
-                    next_iteration[hiker.name]['speed'] = 50
+                    next_iteration[hiker.name]['speed'] = MAX_SPEED
             a = client.next_iteration(team_name, next_iteration)
         time.sleep(0.01)
     print('Competition over.')

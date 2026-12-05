@@ -12,6 +12,7 @@ from communication.server.mountain.easom_mountain import EasomMountain
 from communication.server.mountain.sinosidal_mountain import SinosidalMountain
 from communication.server.mountain.abstract.mountain import Mountain
 from communication.util.logger import logger
+from communication.util.constants import BASE_POSITION, MOUNTAIN_RADIUS, MAX_SPEED, VISUAL_RADIUS
 
 def main():
     i = 0
@@ -28,14 +29,12 @@ def main():
         ip = 'localhost'
         port = 8080
         thread = threading.Thread(target = finish_registration, args=(ip, port))
-        visual_radius = 50
-        base_radius = 23000
         mountains = [EasyMountain, McCormickMountain, MishraBirdMountain, RastriginMountain, AckleyMountain, EasomMountain, SinosidalMountain]
 
-        mountain = mountains[i % len(mountains)](visual_radius, base_radius)
+        mountain = mountains[i % len(mountains)](VISUAL_RADIUS, MOUNTAIN_RADIUS)
         logger.info(f"Current mountain: {str(mountain).split(' ')[0].split('.')[-1]}")
         logger.info(f"Flag: {mountain.flag}")
-        server = MountainServer(mountain, (14000,14000), 50, 'localhost', 8080)
+        server = MountainServer(mountain, BASE_POSITION, MAX_SPEED, ip, port)
         # graph_mountain(mountain)
         thread.start()
         server.start()
@@ -64,8 +63,8 @@ def graph_mountain(mountain: Mountain):
     # Load and format data
     
     nrows, ncols = (100, 100)
-    xs = np.linspace(-23000, 23000, ncols)
-    ys = np.linspace(-23000, 23000, nrows)
+    xs = np.linspace(-MOUNTAIN_RADIUS, MOUNTAIN_RADIUS, ncols)
+    ys = np.linspace(-MOUNTAIN_RADIUS, MOUNTAIN_RADIUS, nrows)
     zs = np.zeros((nrows, ncols))
     for i,y in enumerate(ys):
         for j,x in enumerate(xs):
@@ -83,7 +82,7 @@ def graph_mountain(mountain: Mountain):
                         linewidth=0, antialiased=False, shade=False)
 
     offset = 0
-    ax.scatter([14000], [14000], [mountain.get_height(14000, 14000) + offset])
+    ax.scatter([BASE_POSITION[0]], [BASE_POSITION[1]], [mountain.get_height(*BASE_POSITION) + offset])
     ax.scatter([mountain.flag[0]], [mountain.flag[1]], [mountain.get_height(mountain.flag[0], mountain.flag[1]) + offset])
 
     # surf = ax.plot_surface(xs, ys, zs, edgecolor='royalblue', lw=0.5, rstride=8, cstride=8, alpha=0.3)

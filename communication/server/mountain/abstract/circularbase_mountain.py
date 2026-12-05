@@ -1,6 +1,7 @@
 """DO NOT MODIFY THIS FILE"""
 
 from communication.server.mountain.abstract.mountain import Mountain
+from communication.util.constants import BASE_POSITION
 import math
 import random
 
@@ -14,9 +15,10 @@ class CircularBaseMountain(Mountain):
         flag = self._unmap_xy(flag[0], flag[1])
         max_rotation = (2) * math.pi
         self.rotation = random.random() * max_rotation
-        while self.is_out_of_bounds(*self.rotate_coordinates(flag[0], flag[1], 14000, 14000, self.rotation)):
+        # Rotating around the base keeps the summit at the same distance from the base, in a random direction
+        while self.is_out_of_bounds(*self.rotate_coordinates(flag[0], flag[1], *BASE_POSITION, self.rotation)):
             self.rotation = random.random() * max_rotation
-        flag = self.rotate_coordinates(flag[0], flag[1], 14000, 14000, self.rotation)
+        flag = self.rotate_coordinates(flag[0], flag[1], *BASE_POSITION, self.rotation)
         super().__init__(function, df, flag, visual_radius)
         
     def _unmap_xy(self, x, y):
@@ -31,7 +33,7 @@ class CircularBaseMountain(Mountain):
         return x, y
 
     def _map_xy(self, x, y):
-        x, y = self.rotate_coordinates(x, y, 14000, 14000, -self.rotation)
+        x, y = self.rotate_coordinates(x, y, *BASE_POSITION, -self.rotation)
         
         x = x / self.base_radius # (-1, 1)
         x = x * (self.x_range[1] - self.x_range[0]) / 2 # (-x_range/2, x_range/2)
@@ -48,8 +50,12 @@ class CircularBaseMountain(Mountain):
         return self.surface(x, y)
     
     def get_inclination(self, x: float, y: float) -> float:
+        """The slope of the mountain at (x, y): how much the height changes per metre along x and along y."""
         x, y = self._map_xy(x, y)
         dx, dy = self.inclination(x, y)
+        # The function's slope is per unit of the function's own x and y; _map_xy stretches x and y by different amounts
+        dx = dx * (self.x_range[1] - self.x_range[0]) / 2 / self.base_radius
+        dy = dy * (self.y_range[1] - self.y_range[0]) / 2 / self.base_radius
         dx, dy = self.rotate_coordinates(dx, dy, 0, 0, self.rotation)
         return dx, dy
     
