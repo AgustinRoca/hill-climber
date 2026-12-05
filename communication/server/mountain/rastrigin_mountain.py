@@ -8,7 +8,7 @@ from communication.server.mountain.abstract.circularbase_mountain import Circula
 class RastriginMountain(CircularBaseMountain):
     """Mountain modeled after the Rastrigin function.
     Args:
-        visual_radius (float): the radius of the visual area. If the hiker is at least this far from the flag, it will
+        visual_radius (float): the radius of the visual area. If the hiker is within this distance of the flag, it will
             be considered that he has reached the flag.
         base_radius (float): the radius of the base of the mountain. If the hiker goes outside this radius, he will be
             considered out of bounds and disqualified.
@@ -41,6 +41,6 @@ def rastrigin_function_gradient_creator():
     def rastrigin_function_gradient_creator(x: float, y: float) -> Tuple[float, float]:
         A = 10
         dfdx = 2*(math.pi*A*math.sin(2*math.pi*x) + x)
-        dfdy = 2*(y-x) - math.cos(x) * math.exp((1-math.sin(y))**2) * 2 * (1-math.sin(y)) * math.cos(y) + math.cos(y) * math.exp((1-math.cos(x))**2)
+        dfdy = 2*(math.pi*A*math.sin(2*math.pi*y) + y)
         return -dfdx, -dfdy
     return rastrigin_function_gradient_creator

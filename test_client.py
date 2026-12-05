@@ -31,6 +31,8 @@ def main():
         data = client.get_data()
         print(data)
         for team_name in data:
+            if team_name not in teams:
+                continue # a team registered by another client
             next_iteration = {}
             for hiker_name in data[team_name]:
                 

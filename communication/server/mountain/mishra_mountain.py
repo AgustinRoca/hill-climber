@@ -8,7 +8,7 @@ from communication.server.mountain.abstract.circularbase_mountain import Circula
 class MishraBirdMountain(CircularBaseMountain):
     """Mountain modeled after the Mishra's Bird function.
     Args:
-        visual_radius (float): the radius of the visual area. If the hiker is at least this far from the flag, it will
+        visual_radius (float): the radius of the visual area. If the hiker is within this distance of the flag, it will
             be considered that he has reached the flag.
         base_radius (float): the radius of the base of the mountain. If the hiker goes outside this radius, he will be
             considered out of bounds and disqualified.

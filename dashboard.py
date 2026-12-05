@@ -144,6 +144,7 @@ class Dashboard:
                     heights[(i,j)]['sum'] += self.data[team][hiker]['z']
                     heights[(i,j)]['count'] += 1
                     avg_height = heights[(i,j)]['sum']/heights[(i,j)]['count']
+                    bars[(i,j)].remove() # replace the cell's bar, or old bars pile up and every redraw gets slower
                     bars[(i,j)] = ax.bar3d(i, j, 0, bar_width, bar_height, avg_height, color=my_cmap(rescale(avg_height)))
             return bars.values()
         

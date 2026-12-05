@@ -38,7 +38,7 @@ class BaseStation:
         """
         if self.state != 'registering_teams':
             msg = 'The competition is not in the registering_teams state. Current state: ' + self.state
-            logger.warn(msg)
+            logger.warning(msg)
             raise RuntimeError(msg)
        
         self.teams[team] = {}
@@ -68,7 +68,7 @@ class BaseStation:
         """
         if self.state != 'registering_teams':
             msg = 'The competition is not in the registering_teams state. Current state: ' + self.state
-            logger.warn(msg)
+            logger.warning(msg)
             raise RuntimeError(msg)
         self.state = 'waiting_for_directions'
         self.timer = time.time()
@@ -110,9 +110,14 @@ class BaseStation:
             msg = 'The team ' + team + ' is not registered.'
        
         if msg:
-            logger.warn(msg)
+            logger.warning(msg)
             raise RuntimeError(msg)
-        
+
+        if type(directions) != dict:
+            msg = 'The directions of the team ' + team + ' must be a dictionary with one entry per hiker.'
+            logger.warning(msg)
+            raise ValueError(msg)
+
         self.next_directions[team] = {}
         for hiker in directions:
             msg = ''
@@ -126,19 +131,22 @@ class BaseStation:
                 msg = 'The hiker ' + hiker + ' of the team ' + team + ' did not receive direction.'
             else:
                 try:
-                    float(directions[hiker]['speed'])
-                    float(directions[hiker]['direction'])
-                except TypeError:
-                    msg = 'The hiker ' + hiker + ' of the team ' + team + ' recieved None as directives.'
-            
+                    speed = float(directions[hiker]['speed'])
+                    direction = float(directions[hiker]['direction'])
+                    if not (math.isfinite(speed) and math.isfinite(direction)):
+                        msg = 'The hiker ' + hiker + ' of the team ' + team + ' received an infinite or NaN speed or direction.'
+                except (TypeError, ValueError):
+                    msg = 'The hiker ' + hiker + ' of the team ' + team + ' received a speed or direction that is not a number.'
+
             if msg:
-                logger.warn(msg)
+                logger.warning(msg)
                 raise ValueError(msg)
             else:
-                if directions[hiker]['speed'] > self.max_speed:
-                    directions[hiker]['speed'] = min(max(0, directions[hiker]['speed']), self.max_speed)
-                
-                self.next_directions[team][hiker] = directions[hiker]
+                # Store the numbers, not what was sent: a string or an infinite direction would crash the timer thread
+                self.next_directions[team][hiker] = {
+                    'speed': min(max(0, speed), self.max_speed), # a negative speed means standing still
+                    'direction': direction
+                }
         logger.debug('Team ' + team + ' sent directions: ' + str(directions) + '.')
         return True
 
